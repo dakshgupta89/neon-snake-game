@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neon Snake Game</title>
+
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: radial-gradient(circle at top, #0f172a, #020617);
+      font-family: 'Segoe UI', sans-serif;
+      color: #e5e7eb;
+    }
+
+    .game-box {
+      background: rgba(255,255,255,0.08);
+      backdrop-filter: blur(12px);
+      padding: 20px;
+      border-radius: 25px;
+      box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+      text-align: center;
+      animation: fadeIn 0.8s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      color: #38bdf8;
+      letter-spacing: 1px;
+    }
+
+    canvas {
+      background: #020617;
+      border-radius: 15px;
+      box-shadow: inset 0 0 20px rgba(56,189,248,0.4);
+    }
+
+    .info {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 10px;
+      font-size: 0.9rem;
+    }
+
+    button {
+      margin-top: 12px;
+      padding: 10px 18px;
+      border-radius: 20px;
+      border: none;
+      background: #38bdf8;
+      color: #020617;
+      font-weight: bold;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<div class="game-box">
+  <h1>🐍 Neon Snake</h1>
+  <canvas id="game" width="320" height="320"></canvas>
+  <div class="info">
+    <span>Score: <strong id="score">0</strong></span>
+    <span>Best: <strong id="best">0</strong></span>
+  </div>
+  <button onclick="restart()">Restart</button>
+</div>
+
+<script>
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const scoreEl = document.getElementById('score');
+  const bestEl = document.getElementById('best');
+
+  const box = 20;
+  let snake, food, dir, score, best;
+
+  best = localStorage.getItem('snake-best') || 0;
+  bestEl.textContent = best;
+
+  function init() {
+    snake = [{ x: 160, y: 160 }];
+    food = randomFood();
+    dir = 'RIGHT';
+    score = 0;
+    scoreEl.textContent = score;
+  }
+
+  function randomFood() {
+    return {
+      x: Math.floor(Math.random() * 16) * box,
+      y: Math.floor(Math.random() * 16) * box
+    };
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowUp' && dir !== 'DOWN') dir = 'UP';
+    if (e.key === 'ArrowDown' && dir !== 'UP') dir = 'DOWN';
+    if (e.key === 'ArrowLeft' && dir !== 'RIGHT') dir = 'LEFT';
+    if (e.key === 'ArrowRight' && dir !== 'LEFT') dir = 'RIGHT';
+  });
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    snake.forEach((s, i) => {
+      ctx.fillStyle = i === 0 ? '#38bdf8' : '#0ea5e9';
+      ctx.shadowBlur = 10;
+      ctx.shadowColor = '#38bdf8';
+      ctx.fillRect(s.x, s.y, box, box);
+    });
+
+    ctx.shadowBlur = 15;
+    ctx.shadowColor = '#22c55e';
+    ctx.fillStyle = '#22c55e';
+    ctx.fillRect(food.x, food.y, box, box);
+
+    let head = { ...snake[0] };
+    if (dir === 'UP') head.y -= box;
+    if (dir === 'DOWN') head.y += box;
+    if (dir === 'LEFT') head.x -= box;
+    if (dir === 'RIGHT') head.x += box;
+
+    if (head.x === food.x && head.y === food.y) {
+      score++;
+      scoreEl.textContent = score;
+      food = randomFood();
+    } else {
+      snake.pop();
+    }
+
+    if (
+      head.x < 0 || head.y < 0 ||
+      head.x >= canvas.width || head.y >= canvas.height ||
+      snake.some(s => s.x === head.x && s.y === head.y)
+    ) {
+      gameOver();
+      return;
+    }
+
+    snake.unshift(head);
+  }
+
+  function gameOver() {
+    clearInterval(loop);
+    if (score > best) {
+      best = score;
+      localStorage.setItem('snake-best', best);
+      bestEl.textContent = best;
+    }
+    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#e5e7eb';
+    ctx.font = '20px Segoe UI';
+    ctx.fillText('Game Over', 100, 160);
+  }
+
+  function restart() {
+    clearInterval(loop);
+    init();
+    loop = setInterval(draw, 120);
+  }
+
+  init();
+  let loop = setInterval(draw, 120);
+</script>
+
+</body>
+</html>
